@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@prisma/client": "^6.19.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.85.0",
@@ -29,6 +30,7 @@
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.9",
     "prettier": "^3.10.1",
+    "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

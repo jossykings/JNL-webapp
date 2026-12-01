@@ -1,0 +1,405 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentStatus {
+  requires_payment
+  processing
+  paid
+  failed
+  cancelled
+  refund_pending
+  partially_refunded
+  refunded
+}
+
+enum FulfillmentStatus {
+  unfulfilled
+  processing
+  shipped
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+enum StaffRole {
+  admin
+  super
+}
+
+enum InvoiceType {
+  invoice
+  credit_note
+}
+
+enum InvoiceSource {
+  order
+  admin
+}
+
+enum OrderMethod {
+  card
+  cod
+  bank
+}
+
+model Settings {
+  id                    Int      @id @default(1)
+  name                  String
+  logo                  String   @default("")
+  heroImg               String   @default("")
+  hero                  String   @default("")
+  tag                   String   @default("")
+  about                 String   @default("")
+  email                 String   @default("")
+  phone                 String   @default("")
+  shopEmail             String   @default("")
+  shopPhone             String   @default("")
+  addr                  String   @default("")
+  hours                 String   @default("")
+  cur                   String   @default("$")
+  currencyCode          String   @default("cad")
+  whatsapp              String   @default("")
+  gaId                  String   @default("")
+  bank                  String   @default("")
+  legalName             String   @default("")
+  legalAddr             String   @default("")
+  gstNumber             String   @default("")
+  invoicePrefix         String   @default("JNL")
+  invoiceRetentionYears Int      @default(7)
+  lowStockThreshold     Int      @default(5)
+  tax                   Json
+  shipping              Json
+  carousel              Json
+  views                 Json     @default("{}")
+  updatedAt             DateTime @updatedAt
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  sku         String      @unique
+  name        String
+  category    String
+  priceCents  Int
+  icon        String      @default("")
+  image       String      @default("")
+  description String      @default("")
+  stock       Int         @default(0)
+  weightKg    Float       @default(1)
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderLines  OrderLine[]
+  cartItems   CartItem[]
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  title     String
+  summary   String   @default("")
+  image     String   @default("")
+  status    String   @default("draft")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id                     String          @id @default(cuid())
+  name                   String
+  email                  String          @unique
+  passwordHash           String
+  tokenVersion           Int             @default(0)
+  defaultPaymentMethodId String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  addresses              Address[]
+  paymentMethods         PaymentMethod[]
+  notifications          Notification[]
+  cart                   Cart?
+  orders                 Order[]
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String   @default("")
+  street     String
+  city       String
+  province   String
+  postalCode String
+  country    String   @default("CA")
+  phone      String   @default("")
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model PaymentMethod {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerId String
+  brand      String
+  last4      String
+  expMonth   Int
+  expYear    Int
+  isDefault  Boolean  @default(false)
+  sandbox    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  orderId   String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Staff {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         StaffRole @default(admin)
+  createdAt    DateTime  @default(now())
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String  @id @default(cuid())
+  cartId    String
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+}
+
+model Order {
+  id                 String            @id @default(cuid())
+  number             String            @unique
+  userId             String?
+  user               User?             @relation(fields: [userId], references: [id])
+  customerName       String
+  customerEmail      String
+  customerPhone      String            @default("")
+  shippingAddress    Json
+  billingAddress     Json?
+  method             OrderMethod       @default(card)
+  channel            String            @default("online")
+  paymentStatus      PaymentStatus     @default(requires_payment)
+  fulfillmentStatus  FulfillmentStatus @default(unfulfilled)
+  subtotalCents      Int
+  discountCents      Int               @default(0)
+  discountCode       String            @default("")
+  shippingCents      Int
+  shippingMethod     String            @default("standard")
+  shippingLabel      String            @default("")
+  taxCents           Int
+  taxLabel           String            @default("")
+  taxRate            Float             @default(0)
+  taxLines           Json
+  totalCents         Int
+  currency           String            @default("cad")
+  paymentIntentId    String            @default("")
+  providerCustomerId String            @default("")
+  invoiceId          String            @default("")
+  invoiceNumber      String            @default("")
+  estimateDeliveryAt String            @default("")
+  idempotencyKey     String            @default("")
+  lastPaymentError   String            @default("")
+  refundedCents      Int               @default(0)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  lines              OrderLine[]
+  events             OrderEvent[]
+  refunds            Refund[]
+  shipment           Shipment?
+  invoices           Invoice[]
+  payments           Payment[]
+  paymentIntents     PaymentIntent[]
+}
+
+model OrderLine {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  name      String
+  sku       String
+  qty       Int
+  unitCents Int
+  lineCents Int
+  weightKg  Float
+  category  String  @default("")
+}
+
+model OrderEvent {
+  id      String   @id @default(cuid())
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type    String
+  label   String
+  actor   String   @default("system")
+  note    String   @default("")
+  meta    Json?
+  at      DateTime @default(now())
+}
+
+model Refund {
+  id               String   @id @default(cuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  providerRefundId String
+  amountCents      Int
+  status           String
+  date             DateTime @default(now())
+  source           String   @default("webhook")
+}
+
+model Shipment {
+  id             String          @id @default(cuid())
+  orderId        String          @unique
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  carrier        String          @default("")
+  trackingNumber String          @default("")
+  trackingUrl    String          @default("")
+  status         String          @default("unfulfilled")
+  trackingEvents TrackingEvent[]
+}
+
+model TrackingEvent {
+  id         String   @id @default(cuid())
+  shipmentId String
+  shipment   Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  status     String
+  label      String
+  source     String   @default("admin")
+  at         DateTime @default(now())
+}
+
+model Quote {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  details   String
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String   @default("")
+  message   String
+  status    String   @default("new")
+  createdAt DateTime @default(now())
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  number           String        @unique
+  type             InvoiceType   @default(invoice)
+  source           InvoiceSource @default(order)
+  orderId          String?
+  order            Order?        @relation(fields: [orderId], references: [id])
+  orderNumber      String        @default("")
+  userId           String?
+  date             DateTime      @default(now())
+  dueDate          DateTime?
+  subtotalCents    Int
+  discountCents    Int           @default(0)
+  shippingCents    Int           @default(0)
+  taxCents         Int           @default(0)
+  taxLabel         String        @default("")
+  taxRate          Float         @default(0)
+  totalCents       Int
+  currency         String        @default("cad")
+  paymentStatus    String        @default("unpaid")
+  transactionRef   String        @default("")
+  notes            String        @default("")
+  snapshot         Json
+  file             String
+  bytes            Int           @default(0)
+  createdBy        String        @default("system")
+  providerRefundId String        @default("")
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  intentId      String
+  status        String
+  amountCents   Int
+  refundedCents Int      @default(0)
+  outcome       String   @default("")
+  lastError     String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model PaymentIntent {
+  id              String   @id
+  orderId         String?
+  order           Order?   @relation(fields: [orderId], references: [id])
+  amountCents     Int
+  currency        String   @default("cad")
+  customerId      String   @default("")
+  status          String
+  metadata        Json
+  sandbox         Boolean  @default(false)
+  paymentMethodId String   @default("")
+  lastError       String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SetupIntent {
+  id         String   @id
+  userId     String
+  customerId String
+  status     String
+  sandbox    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model WebhookEvent {
+  id         String   @id
+  type       String
+  receivedAt DateTime @default(now())
+  processed  Boolean  @default(false)
+  outcome    String   @default("")
+}
+
+model AuditLog {
+  id       String   @id @default(cuid())
+  at       DateTime @default(now())
+  actor    String
+  actorId  String   @default("")
+  role     String   @default("")
+  action   String
+  target   String   @default("")
+  targetId String   @default("")
+  ip       String   @default("")
+  meta     Json?
+}
