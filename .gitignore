@@ -5,9 +5,9 @@ node_modules/
 *.log
 
 # Runtime data: the shop database, generated invoice PDFs and backups
-data/db.json.*.tmp
-data/db.json.corrupt-*
-data/db.json.pre-ecom
-data/invoices/
+legacy/data/db.json.*.tmp
+legacy/data/db.json.corrupt-*
+legacy/data/db.json.pre-ecom
+legacy/data/invoices/
 screenshots/
 .freebuff/tmp/
