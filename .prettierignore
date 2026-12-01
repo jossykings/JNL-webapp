@@ -1,0 +1,5 @@
+legacy/
+.freebuff/
+node_modules/
+.next/
+public/

@@ -18,6 +18,7 @@ were kept and extended.
 ## What is included
 
 **Storefront**
+
 - Shop page titled **JNL SHOP** with an automatic hero carousel: configurable interval,
   arrows, dots, pause on hover/focus, touch swipe, `prefers-reduced-motion` support.
 - The shop has its own lean navbar — logo, **JNL SHOP**, theme toggle, and (when signed in)
@@ -31,6 +32,7 @@ were kept and extended.
 - Responsive at 390 px / tablet / desktop with no horizontal overflow.
 
 **Cart and checkout**
+
 - Guests can browse and add to a temporary cart; the cart survives registration and login.
 - Checkout requires an account: guests are sent to Create Account and returned to checkout.
 - Address validation (street, city, province/territory, Canadian postal code, phone, email)
@@ -45,6 +47,7 @@ were kept and extended.
   and/or signed webhook).
 
 **Payments (Stripe)**
+
 - Primary integration: **PaymentIntents + Stripe Elements** (card fields are Stripe-hosted;
   card data never reaches this server) with 3-D Secure support, retry, cancel and failure
   states, and separate payment vs. fulfillment status.
@@ -59,12 +62,14 @@ were kept and extended.
   deliberately on the server, so a copied key cannot start charging customers by accident.
 
 **Saved cards**
+
 - Optional, consent-based ("Save this card for faster checkout") via SetupIntents.
 - Only the provider's customer/payment-method ids plus brand, last four digits and expiry
   are stored. No PAN, CVV or PIN is stored, logged or sent to the browser; customers can
   add, make default and remove cards, and only their owner can touch them.
 
 **Canadian shipping and tax**
+
 - Postal codes are normalised and validated (Canada Post FSA rules) and matched to the
   selected province; FSA prefixes map to configurable delivery zones with per-zone rates,
   per-kg pricing, a maximum weight and a free-shipping threshold.
@@ -75,6 +80,7 @@ were kept and extended.
   of inventing a fee.
 
 **Orders, tracking, invoices**
+
 - Human-readable numbers (`JNL-2026-0001`, invoices `JNL-INV-…`, credit notes `JNL-CN-…`)
   and explicit lifecycles: payment (`requires_payment`, `processing`, `paid`, `failed`,
   `cancelled`, `partially_refunded`, `refunded`) tracked separately from fulfillment
@@ -96,6 +102,7 @@ were kept and extended.
 - Receipts and invoices state when they come from the test/sandbox environment.
 
 **Administration**
+
 - Tabs: Sales, Products, Orders, Invoices, Payments, Quotes, Messages, Projects, Staff,
   Customers, Settings, Stats, Audit.
 - Roles: `admin` (day-to-day operations) and `super` (financials). Refunds, the audit log,

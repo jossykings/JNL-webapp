@@ -15,6 +15,7 @@
 ### Task 1: Move the Express app into `legacy/`
 
 **Files:**
+
 - Move: `server.js`, `lib/`, `public/`, `data/`, `package.json`, `package-lock.json` → `legacy/`
 - Create: `legacy/.env` (copy of current `.env`)
 
@@ -58,6 +59,7 @@ git commit -m "Move Express app into legacy/ ahead of Next.js scaffold"
 ### Task 2: Scaffold the Next.js app at the repo root
 
 **Files:**
+
 - Create (via CLI, merged into root): `app/`, `public/`, `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.*`, ESLint config, `node_modules/`
 - Modify: `.gitignore` (merge in Next.js's generated ignores)
 
@@ -106,6 +108,7 @@ git commit -m "Scaffold Next.js app at repo root"
 ### Task 3: Add Prettier
 
 **Files:**
+
 - Create: `.prettierrc.json`
 - Modify: `package.json` (add `format` script)
 - Modify: ESLint config (disable rules that conflict with Prettier)
@@ -162,6 +165,7 @@ git commit -m "Add Prettier and wire it into ESLint"
 ### Task 4: Install and initialize shadcn/ui
 
 **Files:**
+
 - Create: `components.json`, `lib/utils.ts`, `components/ui/button.tsx`
 
 - [ ] **Step 1: Initialize shadcn/ui with defaults**
@@ -202,6 +206,7 @@ git commit -m "Initialize shadcn/ui and add the Button component"
 ### Task 5: Replace `app/globals.css` with the brand color tokens
 
 **Files:**
+
 - Modify: `app/globals.css` (full replacement)
 
 - [ ] **Step 1: Replace the file contents**
@@ -296,6 +301,7 @@ git commit -m "Replace shadcn default tokens with JNL brand color tokens"
 ### Task 6: Add Docker Compose Postgres and env vars
 
 **Files:**
+
 - Create: `docker-compose.yml`
 - Modify: `.env`
 - Modify: `.env.example`
@@ -370,6 +376,7 @@ git commit -m "Add Docker Compose Postgres service and DATABASE_URL"
 ### Task 7: Write the full Prisma schema and run the first migration
 
 **Files:**
+
 - Create: `prisma/schema.prisma`
 
 - [ ] **Step 1: Install Prisma**
@@ -818,6 +825,7 @@ git commit -m "Add full Prisma schema and run initial migration"
 ### Task 8: Write and wire up the seed script
 
 **Files:**
+
 - Create: `prisma/seed.ts`
 - Modify: `package.json` (add `prisma.seed` config)
 
@@ -964,6 +972,7 @@ git commit -m "Add seed script importing legacy/data/db.json into Postgres"
 ### Task 9: Add the Prisma client singleton and settings DAL module
 
 **Files:**
+
 - Create: `lib/prisma.ts`
 - Create: `lib/dal/settings.ts`
 
@@ -1022,6 +1031,7 @@ git commit -m "Add Prisma client singleton and settings DAL module"
 ### Task 10: Build the theme toggle (no-flash dark mode)
 
 **Files:**
+
 - Create: `components/layout/theme-toggle.tsx`
 
 - [ ] **Step 1: Write `components/layout/theme-toggle.tsx`**
@@ -1087,6 +1097,7 @@ git commit -m "Add theme toggle client component"
 ### Task 11: Build the mobile menu
 
 **Files:**
+
 - Create: `components/layout/mobile-menu.tsx`
 
 - [ ] **Step 1: Write `components/layout/mobile-menu.tsx`**
@@ -1156,6 +1167,7 @@ git commit -m "Add mobile menu client component"
 ### Task 12: Build the header, footer, root layout, and home page
 
 **Files:**
+
 - Create: `components/layout/header.tsx`
 - Create: `components/layout/footer.tsx`
 - Modify: `app/layout.tsx`
@@ -1297,6 +1309,7 @@ git commit -m "Add header, footer, root layout and home page wired to the DAL"
 ### Task 13: Add root error and not-found boundaries
 
 **Files:**
+
 - Create: `app/error.tsx`
 - Create: `app/not-found.tsx`
 

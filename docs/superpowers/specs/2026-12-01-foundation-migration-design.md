@@ -79,16 +79,16 @@ not before.
 
 Extracted from `legacy/public/style.css`:
 
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| `--color-jnl-bg` | `#f4f6fb` | `#0b1220` | page background |
-| `--color-jnl-card` | `#ffffff` | `#131d33` | surface/card background |
-| `--color-jnl-ink` | `#0e1a33` | `#eef2fa` | primary text |
-| `--color-jnl-muted` | `#5a6782` | `#9aa8c4` | secondary text |
-| `--color-jnl-navy` | `#0b1220` | `#060b15` | header/footer dark surface |
-| `--color-jnl-line` | `#e1e6f0` | `#24304d` | borders |
-| `--color-jnl-accent` | `#ff7a1a` | same | primary brand orange (CTAs) |
-| `--color-jnl-accent-2` | `#2f6bff` | same | secondary blue |
+| Token                  | Light     | Dark      | Role                        |
+| ---------------------- | --------- | --------- | --------------------------- |
+| `--color-jnl-bg`       | `#f4f6fb` | `#0b1220` | page background             |
+| `--color-jnl-card`     | `#ffffff` | `#131d33` | surface/card background     |
+| `--color-jnl-ink`      | `#0e1a33` | `#eef2fa` | primary text                |
+| `--color-jnl-muted`    | `#5a6782` | `#9aa8c4` | secondary text              |
+| `--color-jnl-navy`     | `#0b1220` | `#060b15` | header/footer dark surface  |
+| `--color-jnl-line`     | `#e1e6f0` | `#24304d` | borders                     |
+| `--color-jnl-accent`   | `#ff7a1a` | same      | primary brand orange (CTAs) |
+| `--color-jnl-accent-2` | `#2f6bff` | same      | secondary blue              |
 
 These are defined in a Tailwind v4 `@theme` block in `app/globals.css`, with
 shadcn's expected semantic aliases (`--primary`, `--background`, `--foreground`,
@@ -177,6 +177,7 @@ phases — this avoids repeated migrations as each phase lands and gives every
 phase a stable contract to build against.
 
 **Design decisions:**
+
 - All money is stored as integer cents (`Int`), matching the existing
   `*Cents` fields in the legacy app. The legacy decimal duplicate fields
   (`pr`, `total`, etc., kept in the old JSON DB for backward compatibility)
@@ -193,6 +194,7 @@ phase a stable contract to build against.
   dedicated table.
 
 **Entities:**
+
 - `Settings` — singleton row: site identity, contact info, currency, tax
   config (`Json`), shipping config (`Json`: zones/methods/rates), hero
   carousel (`Json`), invoice numbering config, `views` (`Json`).
