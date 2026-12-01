@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jnl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jnl_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-jnl}
+    ports:
+      - "5434:5432"
+    volumes:
+      - jnl_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jnl}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  jnl_postgres_data:
