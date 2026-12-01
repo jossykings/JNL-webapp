@@ -25,6 +25,20 @@
   --jnl-destructive: #e0493e;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --jnl-bg: #0b1220;
+    --jnl-card: #131d33;
+    --jnl-ink: #eef2fa;
+    --jnl-muted: #9aa8c4;
+    --jnl-navy: #060b15;
+    --jnl-line: #24304d;
+    --jnl-accent: #ff7a1a;
+    --jnl-accent-2: #2f6bff;
+    --jnl-destructive: #e0493e;
+  }
+}
+
 @theme inline {
   --radius: 0.5rem;
 
