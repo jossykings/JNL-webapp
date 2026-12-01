@@ -12,7 +12,11 @@ export function ThemeToggle() {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reads external theme state (DOM attr/localStorage/matchMedia) that can't be known until after mount
       setTheme(current);
     } else {
-      setTheme(window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      const detected = window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      setTheme(detected);
+      document.documentElement.setAttribute("data-theme", detected);
     }
   }, []);
 
