@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 
 type LegacyProduct = {
   id: string;
+  sku: string;
   n: string;
   cat: string;
   pr: number;
@@ -13,6 +14,8 @@ type LegacyProduct = {
   img?: string;
   d?: string;
   stock: number;
+  weightKg?: number;
+  active?: boolean;
 };
 
 type LegacyDb = {
@@ -65,10 +68,11 @@ async function main() {
   });
 
   for (const p of legacy.products) {
+    const sku = p.sku || p.id.toUpperCase();
     await prisma.product.upsert({
-      where: { sku: p.id.toUpperCase() },
+      where: { sku },
       create: {
-        sku: p.id.toUpperCase(),
+        sku,
         name: p.n,
         category: p.cat,
         priceCents: Math.round(p.pr * 100),
@@ -76,6 +80,8 @@ async function main() {
         image: p.img ?? "",
         description: p.d ?? "",
         stock: p.stock,
+        weightKg: p.weightKg ?? 1,
+        active: p.active ?? true,
       },
       update: {},
     });
