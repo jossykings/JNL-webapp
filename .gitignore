@@ -1,7 +1,6 @@
 node_modules/
 .env
 .env.*
-!.env.example
 *.log
 
 # Runtime data: the shop database, generated invoice PDFs and backups
@@ -52,3 +51,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# re-assert the original project's deliberate exception: keep .env.example
+# tracked even though the broader .env* patterns above ignore it. This must
+# stay as the last matching rule in the file (gitignore is last-match-wins).
+!.env.example
