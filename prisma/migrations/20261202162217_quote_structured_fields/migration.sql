@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "Quote" ADD COLUMN     "company" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "province" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "service" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "timeline" TEXT NOT NULL DEFAULT '',
+ALTER COLUMN "email" SET DEFAULT '';

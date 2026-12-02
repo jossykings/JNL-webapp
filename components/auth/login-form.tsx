@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
-import { loginSchema } from "@/lib/calidations/auth";
+import { loginSchema } from "@/lib/validations/auth";
 import { safeCallbackUrl } from "@/lib/security/safe-redirect";
 import { Button } from "@/components/ui/button";
 

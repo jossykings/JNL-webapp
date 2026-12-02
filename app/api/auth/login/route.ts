@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth/password";
 import { signCustomerSession, setCustomerSessionCookie } from "@/lib/auth/session";
-import { loginSchema } from "@/lib/calidations/auth";
+import { loginSchema } from "@/lib/validations/auth";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/ip";
 

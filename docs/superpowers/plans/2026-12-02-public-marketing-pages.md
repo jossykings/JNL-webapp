@@ -208,10 +208,10 @@ git commit -m "Add getPublishedProjects DAL function"
 ### Task 5: Contact and quote form validation schemas
 
 **Files:**
-- Create: `lib/calidations/contact.ts`
-- Test: `lib/calidations/contact.test.ts`
+- Create: `lib/validations/contact.ts`
+- Test: `lib/validations/contact.test.ts`
 
-(This repo's validation schemas live under `lib/calidations/`, not `lib/validations/` — follow that existing directory name.)
+(This repo's validation schemas live under `lib/validations/`, not `lib/validations/` — follow that existing directory name.)
 
 - [ ] **Step 1: Write the failing test**
 
@@ -290,7 +290,7 @@ describe("quoteSchema", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `npx vitest run lib/calidations/contact.test.ts`
+Run: `npx vitest run lib/validations/contact.test.ts`
 Expected: FAIL — `contact.ts` doesn't exist yet.
 
 - [ ] **Step 3: Write the implementation**
@@ -336,13 +336,13 @@ export const quoteSchema = z
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `npx vitest run lib/calidations/contact.test.ts`
+Run: `npx vitest run lib/validations/contact.test.ts`
 Expected: PASS, 9 tests.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add lib/calidations/contact.ts lib/calidations/contact.test.ts
+git add lib/validations/contact.ts lib/validations/contact.test.ts
 git commit -m "Add contact message and quote request validation schemas"
 ```
 
@@ -358,7 +358,7 @@ git commit -m "Add contact message and quote request validation schemas"
 ```typescript
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { messageSchema } from "@/lib/calidations/contact";
+import { messageSchema } from "@/lib/validations/contact";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/ip";
 
@@ -433,7 +433,7 @@ git commit -m "Add POST /api/messages"
 ```typescript
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { quoteSchema } from "@/lib/calidations/contact";
+import { quoteSchema } from "@/lib/validations/contact";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/ip";
 
@@ -917,7 +917,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { messageSchema } from "@/lib/calidations/contact";
+import { messageSchema } from "@/lib/validations/contact";
 import { Button } from "@/components/ui/button";
 
 type FormValues = z.infer<typeof messageSchema>;
@@ -1201,7 +1201,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { quoteSchema } from "@/lib/calidations/contact";
+import { quoteSchema } from "@/lib/validations/contact";
 import { Button } from "@/components/ui/button";
 
 type FormValues = z.infer<typeof quoteSchema>;

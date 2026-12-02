@@ -302,8 +302,12 @@ model TrackingEvent {
 model Quote {
   id        String   @id @default(cuid())
   name      String
-  email     String
+  email     String   @default("")
   phone     String   @default("")
+  company   String   @default("")
+  service   String   @default("")
+  province  String   @default("")
+  timeline  String   @default("")
   details   String
   status    String   @default("new")
   createdAt DateTime @default(now())
