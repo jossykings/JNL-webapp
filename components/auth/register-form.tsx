@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { registerSchema } from "@/lib/validations/auth";
+import { safeCallbackUrl } from "@/lib/security/safe-redirect";
 import { Button } from "@/components/ui/button";
 
 type FormValues = z.infer<typeof registerSchema>;
@@ -31,7 +32,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
       setError(data.error ?? "Something went wrong");
       return;
     }
-    router.push(callbackUrl);
+    router.push(safeCallbackUrl(callbackUrl));
     router.refresh();
   }
 
