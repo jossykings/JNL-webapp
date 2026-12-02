@@ -9,6 +9,7 @@ export type PublishedProject = {
 
 export async function getPublishedProjects(): Promise<PublishedProject[]> {
   const projects = await prisma.project.findMany({
+    where: { status: "published" },
     orderBy: { createdAt: "desc" },
   });
   return projects.map((project) => ({
