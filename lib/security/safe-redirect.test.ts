@@ -18,6 +18,21 @@ describe("safeCallbackUrl", () => {
     expect(safeCallbackUrl("/\\evil.com")).toBe("/account");
   });
 
+  it("falls back for a tab-obfuscated protocol-relative URL", () => {
+    // The URL parser strips ASCII tabs/newlines during normalization, so
+    // this becomes "//evil.com" even though the raw string doesn't start
+    // with "//" -- a naive string-prefix check would miss this.
+    expect(safeCallbackUrl("/\t/evil.com")).toBe("/account");
+  });
+
+  it("falls back for a newline-obfuscated protocol-relative URL", () => {
+    expect(safeCallbackUrl("/\n/evil.com")).toBe("/account");
+  });
+
+  it("preserves query string and hash on an allowed relative path", () => {
+    expect(safeCallbackUrl("/checkout?step=2#summary")).toBe("/checkout?step=2#summary");
+  });
+
   it("falls back for a non-leading-slash value", () => {
     expect(safeCallbackUrl("evil.com")).toBe("/account");
   });
