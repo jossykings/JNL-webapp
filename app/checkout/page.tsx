@@ -6,6 +6,8 @@ import { useCartStore } from "@/stores/cart";
 import { AddressForm, type AddressFormValues } from "@/components/checkout/address-form";
 import { CheckoutSummary } from "@/components/checkout/checkout-summary";
 import { SandboxPaymentPanel } from "@/components/checkout/sandbox-payment-panel";
+import { StripePaymentPanel } from "@/components/checkout/stripe-payment-panel";
+import { PaymentMethodChoice, type PaymentMethodValue } from "@/components/checkout/payment-method-choice";
 
 type QuoteState = {
   subtotalCents: number;
@@ -29,6 +31,14 @@ const EMPTY_QUOTE: QuoteState = {
   error: "",
 };
 
+type OrderState = {
+  id: string;
+  mode: "sandbox" | "stripe" | "pay_later";
+  paymentIntentId: string;
+  clientSecret: string;
+  publishableKey: string;
+};
+
 export default function CheckoutPage() {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
@@ -41,9 +51,10 @@ export default function CheckoutPage() {
     province: "",
     postalCode: "",
   });
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodValue>("card");
   const [quoteState, setQuoteState] = useState<QuoteState>(EMPTY_QUOTE);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [order, setOrder] = useState<{ id: string; paymentIntentId: string } | null>(null);
+  const [order, setOrder] = useState<OrderState | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
   const refreshQuote = useCallback(async (values: AddressFormValues) => {
@@ -75,6 +86,7 @@ export default function CheckoutPage() {
         postalCode: address.postalCode,
         province: address.province,
         method: "standard",
+        paymentMethod,
         contact: { name: address.name, email: address.email, phone: address.phone },
         address: { street: address.street, city: address.city },
       }),
@@ -84,7 +96,20 @@ export default function CheckoutPage() {
       setCheckoutError(data.error ?? "Something went wrong");
       return;
     }
-    setOrder({ id: data.order.id, paymentIntentId: data.paymentIntentId });
+
+    if (data.mode === "pay_later") {
+      useCartStore.getState().clear();
+      router.push(`/order/${data.order.id}`);
+      return;
+    }
+
+    setOrder({
+      id: data.order.id,
+      mode: data.mode,
+      paymentIntentId: data.paymentIntentId,
+      clientSecret: data.clientSecret,
+      publishableKey: data.publishableKey ?? "",
+    });
   }
 
   async function handleConfirmed(status: string) {
@@ -118,9 +143,9 @@ export default function CheckoutPage() {
       return;
     }
 
-    // requires_payment_method -- the sandbox card was declined. The order and
-    // its PaymentIntent are still alive, so leave the panel up for a retry.
-    setCheckoutError("Your card was declined. Try a different sandbox result above.");
+    // requires_payment_method -- the card was declined. The order and its
+    // PaymentIntent are still alive, so leave the panel up for a retry.
+    setCheckoutError("Your card was declined. Please try again.");
   }
 
   if (items.length === 0) {
@@ -137,8 +162,16 @@ export default function CheckoutPage() {
       <div className="grid gap-8 lg:grid-cols-[1.6fr_0.9fr]">
         <div className="space-y-6">
           <AddressForm defaultValues={address} onChange={setAddress} />
-          {order && (
+          {!order && <PaymentMethodChoice value={paymentMethod} onChange={setPaymentMethod} />}
+          {order?.mode === "sandbox" && (
             <SandboxPaymentPanel paymentIntentId={order.paymentIntentId} onConfirmed={handleConfirmed} />
+          )}
+          {order?.mode === "stripe" && (
+            <StripePaymentPanel
+              publishableKey={order.publishableKey}
+              clientSecret={order.clientSecret}
+              onConfirmed={handleConfirmed}
+            />
           )}
         </div>
         <div className="space-y-4">
@@ -154,7 +187,7 @@ export default function CheckoutPage() {
               onClick={handlePlaceOrder}
               className="w-full rounded-md bg-jnl-accent px-5 py-2.5 font-medium text-white"
             >
-              Place order
+              {paymentMethod === "bank" ? "Place order" : "Continue to payment"}
             </button>
           )}
         </div>

@@ -1,6 +1,15 @@
-import type { Prisma } from "@prisma/client";
+import type { OrderMethod, Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
-import { canPayment, applyPaymentStatus } from "./status";
+import {
+  canPayment,
+  applyPaymentStatus,
+  CANCELLABLE_FROM,
+  addOrderEvent,
+  PAYMENT_LABEL,
+  canFulfillment,
+  applyFulfillmentStatus,
+} from "./status";
+import { cancelOrderPaymentIntent } from "../payments/provider";
 import type { PricedLine } from "./pricing";
 
 type TxClient = Prisma.TransactionClient;
@@ -19,6 +28,7 @@ async function nextOrderNumber(tx: TxClient): Promise<string> {
 
 export type MakeOrderInput = {
   userId: string;
+  method: OrderMethod;
   contact: { name: string; email: string; phone: string };
   address: { street: string; city: string; province: string; postalCode: string };
   quote: {
@@ -61,7 +71,7 @@ export async function makeOrder(input: MakeOrderInput) {
           phone: input.contact.phone,
           email: input.contact.email,
         },
-        method: "card",
+        method: input.method,
         channel: "online",
         paymentStatus: "requires_payment",
         fulfillmentStatus: "unfulfilled",
@@ -132,5 +142,42 @@ export async function markOrderPaid(orderId: string, actor = "webhook"): Promise
   if (["paid", "partially_refunded", "refunded"].includes(order.paymentStatus)) return false;
   if (!canPayment(order.paymentStatus, "paid")) return false;
   await applyPaymentStatus(orderId, order.paymentStatus, "paid", actor, "Payment confirmed");
+  return true;
+}
+
+export async function cancelOrderAndReleaseStock(
+  orderId: string,
+  actor: string,
+  opts: { skipProviderCancel?: boolean; note?: string } = {}
+): Promise<boolean> {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!order) return false;
+  if (order.paymentStatus === "cancelled") return false;
+  if (!CANCELLABLE_FROM.includes(order.paymentStatus)) return false;
+
+  // Atomically claim the cancellation: the `where` only matches the exact
+  // legal source statuses, so a concurrent caller (another request, or the
+  // webhook racing a customer-initiated cancel) can win this update at most
+  // once -- only the winner releases stock.
+  const claimed = await prisma.order.updateMany({
+    where: { id: orderId, paymentStatus: { in: CANCELLABLE_FROM } },
+    data: { paymentStatus: "cancelled" },
+  });
+  if (claimed.count === 0) return false;
+
+  if (!opts.skipProviderCancel && order.paymentIntentId) {
+    await cancelOrderPaymentIntent(order.paymentIntentId);
+  }
+
+  await addOrderEvent(orderId, {
+    type: "payment_cancelled",
+    label: PAYMENT_LABEL.cancelled,
+    actor,
+    note: opts.note ?? "Payment cancelled",
+  });
+  if (canFulfillment(order.fulfillmentStatus, "cancelled")) {
+    await applyFulfillmentStatus(orderId, order.fulfillmentStatus, "cancelled", actor);
+  }
+  await releaseStock(orderId);
   return true;
 }

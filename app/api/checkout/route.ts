@@ -3,7 +3,8 @@ import { requireCustomer, AuthError } from "@/lib/dal/auth";
 import { getCheckoutConfig } from "@/lib/dal/checkout-config";
 import { quote } from "@/lib/orders/pricing";
 import { makeOrder, findOrderByIdempotencyKey } from "@/lib/orders/create";
-import { createSandboxIntent } from "@/lib/payments/sandbox";
+import { createOrderPaymentIntent } from "@/lib/payments/provider";
+import { isSandboxMode } from "@/lib/payments/provider-mode";
 import { checkoutRequestSchema } from "@/lib/validations/checkout";
 import { prisma } from "@/lib/prisma";
 
@@ -25,12 +26,20 @@ export async function POST(request: NextRequest) {
 
   const existing = await findOrderByIdempotencyKey(user.id, idempotencyKey);
   if (existing) {
+    if (existing.method === "bank") {
+      return NextResponse.json({
+        order: { id: existing.id, number: existing.number },
+        mode: "pay_later",
+        replayed: true,
+      });
+    }
     const intent = await prisma.paymentIntent.findFirst({ where: { orderId: existing.id } });
     return NextResponse.json({
       order: { id: existing.id, number: existing.number },
       paymentIntentId: intent?.id ?? "",
       clientSecret: intent?.clientSecret ?? "",
-      mode: "sandbox",
+      mode: intent?.sandbox ? "sandbox" : "stripe",
+      publishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? "",
       replayed: true,
     });
   }
@@ -40,7 +49,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid checkout request" }, { status: 422 });
   }
-  const { items, postalCode, province, method, contact, address } = parsed.data;
+  const { items, postalCode, province, method, paymentMethod, contact, address } = parsed.data;
 
   const config = await getCheckoutConfig();
   const q = await quote({ items, postalCode, province, method }, config);
@@ -53,6 +62,7 @@ export async function POST(request: NextRequest) {
   try {
     order = await makeOrder({
       userId: user.id,
+      method: paymentMethod === "bank" ? "bank" : "card",
       contact,
       address: { ...address, postalCode: q.postalCode, province: q.province },
       quote: q,
@@ -65,10 +75,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const intent = await createSandboxIntent({
+  if (paymentMethod === "bank") {
+    return NextResponse.json({
+      order: { id: order.id, number: order.number },
+      mode: "pay_later",
+    });
+  }
+
+  const intent = await createOrderPaymentIntent({
     orderId: order.id,
     amountCents: order.totalCents,
     currency: order.currency,
+    userId: user.id,
+    description: `Order ${order.number}`,
+    receiptEmail: contact.email,
   });
 
   await prisma.order.update({ where: { id: order.id }, data: { paymentIntentId: intent.id } });
@@ -77,6 +97,7 @@ export async function POST(request: NextRequest) {
     order: { id: order.id, number: order.number },
     paymentIntentId: intent.id,
     clientSecret: intent.clientSecret,
-    mode: "sandbox",
+    mode: isSandboxMode() ? "sandbox" : "stripe",
+    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? "",
   });
 }

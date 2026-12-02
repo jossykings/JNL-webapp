@@ -19,6 +19,7 @@ export const checkoutRequestSchema = z.object({
   postalCode: z.string().trim().max(10).optional().default(""),
   province: z.string().trim().max(2).optional().default(""),
   method: z.string().trim().max(30).optional().default("standard"),
+  paymentMethod: z.enum(["card", "bank"]).optional().default("card"),
   contact: z.object({
     name: z.string().trim().min(1).max(100),
     email: z

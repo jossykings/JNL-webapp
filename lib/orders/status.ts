@@ -13,6 +13,10 @@ export const PAYMENT_NEXT: Record<PaymentStatus, PaymentStatus[]> = {
   refunded: [],
 };
 
+export const CANCELLABLE_FROM: PaymentStatus[] = (
+  Object.keys(PAYMENT_NEXT) as PaymentStatus[]
+).filter((status) => PAYMENT_NEXT[status].includes("cancelled"));
+
 export const FULFILLMENT_NEXT: Record<FulfillmentStatus, FulfillmentStatus[]> = {
   unfulfilled: ["processing", "shipped", "out_for_delivery", "delivered", "cancelled"],
   processing: ["shipped", "out_for_delivery", "delivered", "cancelled"],

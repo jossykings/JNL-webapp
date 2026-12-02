@@ -1,8 +1,98 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { prisma } from "../prisma";
 import { hashPassword } from "../auth/password";
-import { makeOrder, findOrderByIdempotencyKey, markOrderPaid } from "./create";
+import { makeOrder, findOrderByIdempotencyKey, markOrderPaid, cancelOrderAndReleaseStock } from "./create";
 import type { PricedLine } from "./pricing";
+
+describe("cancelOrderAndReleaseStock", () => {
+  let userId: string;
+  let productId: string;
+  let orderId: string;
+
+  beforeAll(async () => {
+    const user = await prisma.user.create({
+      data: {
+        name: "Cancel Test User",
+        email: `cancel-shared-test-${Date.now()}@example.com`,
+        passwordHash: hashPassword("whatever12345"),
+      },
+    });
+    userId = user.id;
+
+    const product = await prisma.product.create({
+      data: {
+        sku: `CANCEL-SHARED-TEST-${Date.now()}`,
+        name: "Cancel Shared Test Product",
+        category: "Test",
+        priceCents: 2000,
+        stock: 5,
+        active: true,
+      },
+    });
+    productId = product.id;
+
+    const order = await makeOrder({
+      userId,
+      contact: { name: "Jane", email: "jane@example.com", phone: "+1 416 555 0134" },
+      address: { street: "1 Main St", city: "Toronto", province: "ON", postalCode: "M5V 3L9" },
+      quote: {
+        lines: [
+          {
+            id: productId,
+            name: "Cancel Shared Test Product",
+            sku: "CANCEL-SHARED-TEST",
+            unitCents: 2000,
+            qty: 2,
+            weightKg: 1,
+            category: "Test",
+          },
+        ],
+        subtotalCents: 4000,
+        shippingCents: 0,
+        shippingMethod: "standard",
+        shippingLabel: "",
+        taxCents: 0,
+        taxLabel: "",
+        taxRate: 0,
+        totalCents: 4000,
+        currency: "cad",
+      },
+      idempotencyKey: `cancel-shared-test-${Date.now()}`,
+      method: "card",
+    });
+    orderId = order.id;
+  });
+
+  afterAll(async () => {
+    await prisma.orderEvent.deleteMany({ where: { orderId } });
+    await prisma.orderLine.deleteMany({ where: { orderId } });
+    await prisma.order.delete({ where: { id: orderId } });
+    await prisma.product.delete({ where: { id: productId } });
+    await prisma.user.delete({ where: { id: userId } });
+  });
+
+  it("cancels the order and releases stock exactly once", async () => {
+    const before = await prisma.product.findUnique({ where: { id: productId } });
+    const result = await cancelOrderAndReleaseStock(orderId, "customer", { skipProviderCancel: true });
+    expect(result).toBe(true);
+
+    const after = await prisma.product.findUnique({ where: { id: productId } });
+    expect(after!.stock).toBe(before!.stock + 2);
+
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    expect(order?.paymentStatus).toBe("cancelled");
+  });
+
+  it("is a no-op on a second call -- stock is not released twice", async () => {
+    const before = await prisma.product.findUnique({ where: { id: productId } });
+    const result = await cancelOrderAndReleaseStock(orderId, "customer", { skipProviderCancel: true });
+    expect(result).toBe(false);
+
+    const after = await prisma.product.findUnique({ where: { id: productId } });
+    expect(after!.stock).toBe(before!.stock);
+  });
+});
+
 
 describe("makeOrder", () => {
   let userId: string;
@@ -52,6 +142,7 @@ describe("makeOrder", () => {
   it("creates an order, snapshots prices, and reserves stock", async () => {
     const order = await makeOrder({
       userId,
+      method: "card",
       contact: { name: "Jane", email: "jane@example.com", phone: "+1 416 555 0134" },
       address: { street: "1 Main St", city: "Toronto", province: "ON", postalCode: "M5V 3L9" },
       quote: {
@@ -84,6 +175,7 @@ describe("makeOrder", () => {
     await expect(
       makeOrder({
         userId,
+        method: "card",
         contact: { name: "Jane", email: "jane@example.com", phone: "+1 416 555 0134" },
         address: { street: "1 Main St", city: "Toronto", province: "ON", postalCode: "M5V 3L9" },
         quote: {
@@ -110,6 +202,7 @@ describe("makeOrder", () => {
     const key = `test-key-replay-${Date.now()}`;
     const first = await makeOrder({
       userId,
+      method: "card",
       contact: { name: "Jane", email: "jane@example.com", phone: "+1 416 555 0134" },
       address: { street: "1 Main St", city: "Toronto", province: "ON", postalCode: "M5V 3L9" },
       quote: {
@@ -134,6 +227,7 @@ describe("makeOrder", () => {
   it("marks an order paid only when the transition is legal", async () => {
     const order = await makeOrder({
       userId,
+      method: "card",
       contact: { name: "Jane", email: "jane@example.com", phone: "+1 416 555 0134" },
       address: { street: "1 Main St", city: "Toronto", province: "ON", postalCode: "M5V 3L9" },
       quote: {
