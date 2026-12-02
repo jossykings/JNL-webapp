@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
-import { resetConfirmSchema } from "@/lib/validations/auth";
+import { resetConfirmSchema } from "@/lib/calidations/auth";
 
 const GENERIC_ERROR = "This reset link is invalid or has expired";
 

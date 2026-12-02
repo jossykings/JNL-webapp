@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth/password";
 import { signStaffSession, setStaffSessionCookie } from "@/lib/auth/session";
-import { adminLoginSchema } from "@/lib/validations/auth";
+import { adminLoginSchema } from "@/lib/calidations/auth";
 import { getClientIp } from "@/lib/security/ip";
 
 const tries = new Map<string, number[]>();

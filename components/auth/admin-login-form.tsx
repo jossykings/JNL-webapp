@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
-import { adminLoginSchema } from "@/lib/validations/auth";
+import { adminLoginSchema } from "@/lib/calidations/auth";
 import { Button } from "@/components/ui/button";
 
 type FormValues = z.infer<typeof adminLoginSchema>;

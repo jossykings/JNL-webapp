@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { resetRequestSchema } from "@/lib/validations/auth";
+import { resetRequestSchema } from "@/lib/calidations/auth";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { getClientIp } from "@/lib/security/ip";
 import { mailConfigured, sendMail } from "@/lib/mail";

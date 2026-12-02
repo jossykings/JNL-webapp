@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { resetRequestSchema } from "@/lib/validations/auth";
+import { resetRequestSchema } from "@/lib/calidations/auth";
 import { Button } from "@/components/ui/button";
 
 type FormValues = z.infer<typeof resetRequestSchema>;
