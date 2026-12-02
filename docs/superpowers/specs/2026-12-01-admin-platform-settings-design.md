@@ -57,6 +57,22 @@ works, since the server-side capability was already there, just unexposed.
 **Validation**: title required, description and image length-capped same
 as legacy (500 chars, 2MB encoded image).
 
+**New — publish/unpublish toggle (not a legacy feature; required by a
+decision made during the Public Marketing Pages phase)**: the public
+Engineering page's portfolio (`lib/dal/projects.ts`) only shows projects
+with `status: "published"`, rather than every row unconditionally as
+legacy does — the `Project.status` field (added during Foundation,
+default `"draft"`) was flagged by security review as a latent
+information-disclosure risk once this tab starts creating real rows, since
+nothing would otherwise exist to keep a draft project private. The create/
+edit form therefore needs a Published/Draft toggle (defaulting to Draft on
+create, matching the schema default), and the Projects list needs a status
+badge so admins can see at a glance which projects are actually live on
+the public page. This is the one deliberate departure from pure legacy
+parity in this entire migration — tracked here because it changes default
+visibility behavior, not because it's a new business feature being added
+for its own sake.
+
 **Audit**: `projects.saved`, `projects.deleted`.
 
 ## Staff tab
