@@ -220,6 +220,7 @@ model Order {
   taxRate            Float             @default(0)
   taxLines           Json
   totalCents         Int
+  requiresAction Boolean @default(false)
   currency           String            @default("cad")
   paymentIntentId    String            @default("")
   providerCustomerId String            @default("")
@@ -373,6 +374,7 @@ model PaymentIntent {
   amountCents     Int
   currency        String   @default("cad")
   customerId      String   @default("")
+  clientSecret String @default("")
   status          String
   metadata        Json
   sandbox         Boolean  @default(false)
@@ -410,4 +412,9 @@ model AuditLog {
   targetId String   @default("")
   ip       String   @default("")
   meta     Json?
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
 }
