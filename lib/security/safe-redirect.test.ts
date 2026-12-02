@@ -33,6 +33,17 @@ describe("safeCallbackUrl", () => {
     expect(safeCallbackUrl("/checkout?step=2#summary")).toBe("/checkout?step=2#summary");
   });
 
+  it("falls back when dot-segment removal normalizes the path into a protocol-relative one", () => {
+    // Origin stays unchanged by this input (the authority is fixed before
+    // path normalization runs), but the resulting pathname becomes
+    // "//evil.com" -- an origin-only check would miss this.
+    expect(safeCallbackUrl("/.//evil.com")).toBe("/account");
+  });
+
+  it("falls back for a dot-dot-segment variant of the same normalization trick", () => {
+    expect(safeCallbackUrl("/a/..//evil.com")).toBe("/account");
+  });
+
   it("falls back for a non-leading-slash value", () => {
     expect(safeCallbackUrl("evil.com")).toBe("/account");
   });
