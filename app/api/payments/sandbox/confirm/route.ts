@@ -5,8 +5,9 @@ import { sandboxConfirmSchema } from "@/lib/validations/checkout";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: NextRequest) {
+  let user;
   try {
-    await requireCustomer();
+    user = await requireCustomer();
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: "Please sign in" }, { status: 401 });
@@ -20,8 +21,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid confirm request" }, { status: 400 });
   }
 
-  const intent = await prisma.paymentIntent.findUnique({
-    where: { id: parsed.data.paymentIntentId },
+  const intent = await prisma.paymentIntent.findFirst({
+    where: { id: parsed.data.paymentIntentId, order: { userId: user.id } },
   });
   if (!intent) {
     return NextResponse.json({ error: "Unknown payment intent" }, { status: 404 });
