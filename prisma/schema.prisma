@@ -115,6 +115,9 @@ model User {
   passwordHash           String
   tokenVersion           Int             @default(0)
   defaultPaymentMethodId String?
+  phone                  String          @default("")
+  resetTokenHash         String?
+  resetTokenExpiresAt    DateTime?
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
   addresses              Address[]
@@ -171,6 +174,7 @@ model Staff {
   email        String    @unique
   passwordHash String
   role         StaffRole @default(admin)
+  tokenVersion Int       @default(0)
   createdAt    DateTime  @default(now())
 }
 
