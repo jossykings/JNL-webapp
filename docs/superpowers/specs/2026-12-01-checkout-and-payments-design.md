@@ -3,10 +3,22 @@
 ## Context
 
 Phase 5 of the migration, and the largest one — ports Canadian shipping/tax
-calculation, Stripe PaymentIntents + Elements, saved cards, sandbox mode,
-webhook handling, and the order/payment state machines, all behaviorally
-identical to legacy. Depends on Auth (customer session, `callbackUrl`
-redirect) and Shop & Cart (the cart being checked out).
+calculation, Stripe PaymentIntents + Elements, sandbox mode, webhook
+handling, and the order/payment state machines, all behaviorally identical
+to legacy. Depends on Auth (customer session, `callbackUrl` redirect) and
+Shop & Cart (the cart being checked out).
+
+**Amended 2026-12-02, per your explicit decision during Plan 2 scoping:**
+payment at checkout is optional end-to-end, not just "sandbox vs. live
+card." A customer can place an order without paying online at all (cash
+on delivery / bank transfer — the `OrderMethod` enum's `cod`/`bank` values,
+already in the Foundation schema), and staff follow up and invoice that
+order manually outside any automated webhook trigger. Saved cards and
+refund processing are both cut from this migration's scope entirely (not
+deferred-with-domain-logic-only, as originally planned — just not built).
+The "Saved cards" and "Refunds" sections below are kept struck through for
+the historical record of what was originally scoped; see "Out of scope"
+for what actually ships.
 
 The `Order`, `OrderLine`, `OrderEvent`, `Refund`, `Shipment`,
 `TrackingEvent`, `Payment`, `PaymentIntent`, `SetupIntent`, `WebhookEvent`
@@ -116,13 +128,30 @@ for shape-consistency but are never populated, matching legacy's explicit
 - **Order numbering**: `{invoicePrefix}-{year}-{4-digit sequence}` (e.g.
   `JNL-2026-0001`), from a monotonic counter (not reset per year, matching
   legacy's actual behavior despite the year-looking format).
-- Creates a Stripe customer if needed, creates a PaymentIntent for
+- For the **card** method only (see the method-choice section just below):
+  creates a Stripe customer if needed, creates a PaymentIntent for
   `order.totalCents` with its own provider-level idempotency key
-  (`pi_{orderId}`), metadata linking back to the order.
-- If the intent is already `succeeded` at creation time (e.g. instant
-  off-session saved-card confirm), immediately replays that result through
-  the same webhook-processing function used for real webhooks — no special
-  "trust the client" shortcut, matching legacy's architecture exactly.
+  (`pi_{orderId}`), metadata linking back to the order. For **pay later**,
+  none of this runs — no PaymentIntent, no Stripe customer, no
+  `clientSecret` in the response.
+
+## Payment method choice — card now vs. pay later (new in Plan 2)
+
+Checkout presents a method choice before the payment step: **Card** (the
+flow below) or **Pay later — invoice me** (`OrderMethod.bank`, reusing the
+existing enum value rather than adding a new one; `cod` stays available at
+the data layer for a future delivery-based flow but isn't exposed as a
+checkout option yet, since nothing in this migration implements
+cash-on-delivery logistics).
+
+Choosing "pay later": `POST /api/checkout` creates the order exactly as
+today (same snapshotting, stock reservation, idempotency key) but skips
+PaymentIntent creation entirely — `method: 'bank'`, `paymentStatus`
+stays `requires_payment`, and the response has no `clientSecret`/
+`paymentIntentId` at all. The confirmation page shows "We'll follow up by
+email with an invoice" instead of a payment panel. No automated trigger
+ever marks this order paid — a staff member reconciles payment and updates
+the order manually (Admin Dashboard phase's job; out of scope here).
 
 ## Payment flow — Stripe PaymentIntents + Elements
 
@@ -150,12 +179,9 @@ for shape-consistency but are never populated, matching legacy's explicit
 Activates whenever `STRIPE_SECRET_KEY` is unset (same condition as legacy).
 UI shows a persistent "test payment environment" banner and a `<select>` of
 simulated outcomes (succeed / fail / requires-authentication) instead of a
-real card field. `POST /api/payments/sandbox/confirm` and
-`/api/payments/sandbox/setup` fabricate the equivalent Stripe events and run
-them through the **exact same** webhook-processing function as real
-webhooks — sandbox and live share 100% of the state-machine logic, exactly
-as legacy does. Both routes `404` if Stripe is actually configured, so they
-can't be abused in a real deployment.
+real card field, built in Plan 1 (`POST /api/payments/sandbox/confirm`).
+That route now also `404`s if Stripe is actually configured, so it can't
+be abused in a real deployment once live keys exist.
 
 ## Test vs. live gating
 
@@ -163,27 +189,26 @@ A `sk_test_...` key runs real Stripe test mode on its own. A `sk_live_...`
 key is **ignored** (falls back to sandbox) unless `ALLOW_LIVE_PAYMENTS=true`
 is also set — same deliberate safety valve as legacy, same env var name.
 
-## Saved cards
+## ~~Saved cards~~ — cut from this migration (2026-12-02 decision)
 
-SetupIntents flow (`setup_future_usage: off_session`), explicit opt-in
-checkbox at checkout ("Save this card for faster checkout"). Stored fields:
-provider payment-method id, brand, last4, exp month/year, `isDefault`,
-`sandbox` flag — never raw card data, matching legacy and the
-`PaymentMethod` model already in the schema. Max 10 saved cards per user.
-Management UI (list/add/set-default/remove) is built in the Customer
-Dashboard phase, which reuses the API routes this phase defines
-(`/api/payments/methods*`).
+~~SetupIntents flow (`setup_future_usage: off_session`), explicit opt-in
+checkbox at checkout ("Save this card for faster checkout")...~~ Not built.
+No `PaymentMethod` rows are ever created by this phase; the `PaymentMethod`
+model stays in the schema unused. If this is wanted later, it's a fresh
+scoping conversation, not a resumption of this spec.
 
 ## Idempotency & webhook safety
 
 - HTTP-level idempotency key on order creation; provider-level idempotency
-  key on every PaymentIntent/refund call, each scoped to avoid colliding
-  with retries.
+  key on every PaymentIntent call (`pi_{orderId}`), scoped to avoid
+  colliding with retries.
 - **Webhook signature verification**: Stripe's `t=...,v1=...` HMAC-SHA256
-  scheme, 5-minute timestamp tolerance, timing-safe comparison — same
-  verification function used for both the real Stripe webhook and the
-  sandbox provider's self-issued events (different secrets, identical
-  shape).
+  scheme, 5-minute timestamp tolerance, timing-safe comparison. Only the
+  real Stripe webhook route needs this — sandbox mode mutates state
+  directly (Plan 1) since there's no network boundary to forge a request
+  across, so the "shared logic" property that matters is the order/payment
+  state-machine functions both paths call, not a literal shared HTTP
+  signature check.
 - **Replay protection**: every webhook event's provider id is checked
   against the `WebhookEvent` table before any side effect runs; duplicates
   are a complete no-op.
@@ -216,15 +241,14 @@ A no-op transition (`from === to`) is always allowed. Every successful
 transition appends an `OrderEvent` with a human label, driving the
 customer-facing order timeline built in the Customer Dashboard phase.
 
-## Refunds — domain logic only (route built in Admin Dashboard phase)
+## ~~Refunds~~ — cut from this migration (2026-12-02 decision)
 
-This phase implements `applyRefund()` (amount validation against the
-remaining refundable balance, `refundedCents` accumulation, target-status
-determination, credit-note generation via the invoicing module built here)
-and `applyRefundEvent()` (webhook-driven refund updates, deduped by
-provider refund id). The admin-facing `POST /api/admin/orders/:id/refund`
-route — authorization, request handling — is built in the Admin Dashboard
-phase, calling into this logic rather than duplicating it.
+~~This phase implements `applyRefund()`... and `applyRefundEvent()`...~~ Not
+built, not even as domain-logic-only. `PaymentStatus` keeps its
+`refund_pending`/`partially_refunded`/`refunded` values (the enum isn't
+worth a migration to trim), but nothing in this codebase ever transitions
+an order into them. If refunds are needed later, that's a fresh scoping
+conversation for whichever phase picks it up, most likely Admin Dashboard.
 
 ## Confirmation & error UI
 
@@ -237,11 +261,14 @@ phase, calling into this logic rather than duplicating it.
   "Your bank needs a moment to confirm this payment. Check the order page
   shortly." — directs to server truth rather than claiming success.
 
-## Out of scope (later phases)
+## Out of scope
 
 - Order history list, order detail page, invoice download — Customer Dashboard phase.
-- Saved-card management UI — Customer Dashboard phase.
-- Admin order/payment/invoice/refund tabs — Admin Dashboard phase.
+- Admin order/payment/invoice tabs, manually sending an invoice for a
+  pay-later order — Admin Dashboard phase.
+- **Saved cards and refund processing — cut entirely (2026-12-02 decision),
+  not deferred.** Neither is planned for a later phase as things stand;
+  see the struck-through sections above for what was originally scoped.
 
 ## Testing
 
