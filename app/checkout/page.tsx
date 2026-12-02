@@ -87,11 +87,19 @@ export default function CheckoutPage() {
     setOrder({ id: data.order.id, paymentIntentId: data.paymentIntentId });
   }
 
-  function handleConfirmed(status: string) {
+  async function handleConfirmed(status: string) {
     if (!order) return;
 
     if (status === "succeeded") {
-      useCartStore.getState().clear();
+      // The client's "succeeded" result is never trusted on its own -- sync
+      // re-retrieves the PaymentIntent server-side and only then flips the
+      // order to paid. The order page always re-fetches fresh server truth
+      // regardless, so navigation happens either way.
+      const res = await fetch(`/api/checkout/${order.id}/sync`, { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.order?.paymentStatus === "paid") {
+        useCartStore.getState().clear();
+      }
       router.push(`/order/${order.id}`);
       return;
     }
