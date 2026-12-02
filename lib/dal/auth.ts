@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "../prisma";
 import type { CustomerSessionPayload, StaffSessionPayload } from "../auth/session";
 import {
@@ -47,13 +48,13 @@ export async function isStaffSessionValid(
   return { id: staff.id, name: staff.name, role: staff.role };
 }
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = await getCustomerSessionCookie();
   if (!token) return null;
   const payload = await verifyCustomerSession(token);
   if (!payload) return null;
   return isCustomerSessionValid(payload);
-}
+})
 
 export async function requireCustomer(): Promise<CurrentUser> {
   const user = await getCurrentUser();
@@ -61,13 +62,13 @@ export async function requireCustomer(): Promise<CurrentUser> {
   return user;
 }
 
-export async function getCurrentStaff(): Promise<CurrentStaff | null> {
+export const getCurrentStaff = cache(async (): Promise<CurrentStaff | null> => {
   const token = await getStaffSessionCookie();
   if (!token) return null;
   const payload = await verifyStaffSession(token);
   if (!payload) return null;
   return isStaffSessionValid(payload);
-}
+})
 
 export async function requireStaff(role: "admin" | "super"): Promise<CurrentStaff> {
   const staff = await getCurrentStaff();

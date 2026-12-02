@@ -18,6 +18,16 @@ export type SiteSettings = {
   hours: string;
 };
 
+export type ShopCarouselSlide = { img: string; title: string; text: string };
+
+export type ShopSettings = {
+  carousel: ShopCarouselSlide[];
+  lowStockThreshold: number;
+  whatsapp: string;
+  shopEmail: string;
+  shopPhone: string;
+};
+
 export const getSettingsForHeader = cache(async (): Promise<HeaderSettings> => {
   const settings = await prisma.settings.findUnique({ where: { id: 1 } });
   return {
@@ -39,5 +49,16 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
     phone: settings?.phone ?? "",
     addr: settings?.addr ?? "",
     hours: settings?.hours ?? "",
+  };
+});
+
+export const getShopSettings = cache(async (): Promise<ShopSettings> => {
+  const settings = await prisma.settings.findUnique({ where: { id: 1 } });
+  return {
+    carousel: (settings?.carousel as ShopCarouselSlide[] | null) ?? [],
+    lowStockThreshold: settings?.lowStockThreshold ?? 5,
+    whatsapp: settings?.whatsapp ?? "",
+    shopEmail: settings?.shopEmail ?? "",
+    shopPhone: settings?.shopPhone ?? "",
   };
 });

@@ -8,6 +8,7 @@ import type { z } from "zod";
 import { loginSchema } from "@/lib/validations/auth";
 import { safeCallbackUrl } from "@/lib/security/safe-redirect";
 import { Button } from "@/components/ui/button";
+import { mergeGuestCartAfterAuth } from "@/lib/cart-merge";
 
 type FormValues = z.infer<typeof loginSchema>;
 
@@ -32,6 +33,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       setError(data.error ?? "Something went wrong");
       return;
     }
+    await mergeGuestCartAfterAuth();
     router.push(safeCallbackUrl(callbackUrl));
     router.refresh();
   }
