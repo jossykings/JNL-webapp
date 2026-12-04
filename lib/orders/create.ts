@@ -142,6 +142,17 @@ export async function markOrderPaid(orderId: string, actor = "webhook"): Promise
   if (["paid", "partially_refunded", "refunded"].includes(order.paymentStatus)) return false;
   if (!canPayment(order.paymentStatus, "paid")) return false;
   await applyPaymentStatus(orderId, order.paymentStatus, "paid", actor, "Payment confirmed");
+  if (order.userId) {
+    await prisma.notification.create({
+      data: {
+        userId: order.userId,
+        type: "payment",
+        title: "Payment received",
+        body: `We received your payment for order ${order.number}.`,
+        orderId: order.id,
+      },
+    });
+  }
   return true;
 }
 

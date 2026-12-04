@@ -73,6 +73,17 @@ export async function processPaymentEvent(
         if (canPayment(order.paymentStatus, "failed")) {
           await applyPaymentStatus(order.id, order.paymentStatus, "failed", "webhook", message);
         }
+        if (order.userId) {
+          await prisma.notification.create({
+            data: {
+              userId: order.userId,
+              type: "payment",
+              title: "Payment failed",
+              body: `We could not process the payment for order ${order.number}. You can try again with another card.`,
+              orderId: order.id,
+            },
+          });
+        }
         outcome = "payment_failed";
         break;
       }

@@ -251,4 +251,34 @@ describe("makeOrder", () => {
     const paidAgain = await markOrderPaid(order.id);
     expect(paidAgain).toBe(false); // already paid, no-op
   });
+
+  it("creates a 'Payment received' notification when marking an order paid", async () => {
+    const order = await makeOrder({
+      userId,
+      method: "card",
+      contact: { name: "Jane", email: "jane@example.com", phone: "+1 416 555 0134" },
+      address: { street: "1 Main St", city: "Toronto", province: "ON", postalCode: "M5V 3L9" },
+      quote: {
+        lines: [],
+        subtotalCents: 0,
+        shippingCents: 0,
+        shippingMethod: "standard",
+        shippingLabel: "",
+        taxCents: 0,
+        taxLabel: "",
+        taxRate: 0,
+        totalCents: 0,
+        currency: "cad",
+      },
+      idempotencyKey: `test-key-notif-${Date.now()}`,
+    });
+
+    await markOrderPaid(order.id);
+
+    const notification = await prisma.notification.findFirst({ where: { orderId: order.id } });
+    expect(notification?.title).toBe("Payment received");
+    expect(notification?.body).toBe(`We received your payment for order ${order.number}.`);
+
+    await prisma.notification.deleteMany({ where: { orderId: order.id } });
+  });
 });

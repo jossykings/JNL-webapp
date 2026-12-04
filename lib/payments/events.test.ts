@@ -9,6 +9,7 @@ describe("processPaymentEvent", () => {
   let productId: string;
   let orderId: string;
   let eventCounter = 0;
+  let orderNumber: string;
 
   function nextEventId(): string {
     eventCounter += 1;
@@ -67,15 +68,33 @@ describe("processPaymentEvent", () => {
       idempotencyKey: `events-test-${Date.now()}-${Math.random()}`,
     });
     orderId = order.id;
+    orderNumber = order.number;
   });
 
   afterEach(async () => {
+    await prisma.notification.deleteMany({ where: { orderId } });
     await prisma.webhookEvent.deleteMany({ where: { id: { startsWith: "evt_test_" } } });
     await prisma.orderEvent.deleteMany({ where: { orderId } });
     await prisma.orderLine.deleteMany({ where: { orderId } });
     await prisma.order.delete({ where: { id: orderId } });
     await prisma.product.delete({ where: { id: productId } });
     await prisma.user.delete({ where: { id: userId } });
+  });
+
+  it("creates a 'Payment failed' notification on a payment_intent.payment_failed event", async () => {
+    await processPaymentEvent({
+      id: nextEventId(),
+      type: "payment_intent.payment_failed",
+      orderId,
+      intentId: "pi_test_1",
+      lastError: "Your card was declined.",
+    });
+
+    const notification = await prisma.notification.findFirst({ where: { orderId } });
+    expect(notification?.title).toBe("Payment failed");
+    expect(notification?.body).toBe(
+      `We could not process the payment for order ${orderNumber}. You can try again with another card.`
+    );
   });
 
   it("marks the order paid on a succeeded event", async () => {

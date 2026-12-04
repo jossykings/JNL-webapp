@@ -99,7 +99,7 @@ export default function CheckoutPage() {
 
     if (data.mode === "pay_later") {
       useCartStore.getState().clear();
-      router.push(`/order/${data.order.id}`);
+      router.push(`/account/orders/${data.order.id}`);
       return;
     }
 
@@ -120,12 +120,12 @@ export default function CheckoutPage() {
       // re-retrieves the PaymentIntent server-side and only then flips the
       // order to paid. The order page always re-fetches fresh server truth
       // regardless, so navigation happens either way.
-      const res = await fetch(`/api/checkout/${order.id}/sync`, { method: "POST" });
+       const res = await fetch(`/api/checkout/${order.id}/sync`, { method: "POST" });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.order?.paymentStatus === "paid") {
         useCartStore.getState().clear();
       }
-      router.push(`/order/${order.id}`);
+      router.push(`/account/orders/${order.id}`);
       return;
     }
 

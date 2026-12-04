@@ -56,3 +56,7 @@ next-env.d.ts
 # tracked even though the broader .env* patterns above ignore it. This must
 # stay as the last matching rule in the file (gitignore is last-match-wins).
 !.env.example
+
+
+# storage
+storage/

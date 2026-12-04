@@ -9,8 +9,17 @@ companion spec (phase 7b, Admin Platform & Settings) covers the remaining
 tabs: Messages, Projects, Staff, Customers, Settings, Audit.
 
 Depends on every prior phase: Auth (staff sessions, `requireStaff()`),
-Shop & Cart (`Product`), Checkout & Payments (`Order`, `Payment`, `Invoice`,
-state machines, refund domain logic), Public Marketing Pages (`Quote`).
+Shop & Cart (`Product`), Checkout & Payments (`Order`, `Payment`,
+`Invoice`, state machines), Public Marketing Pages (`Quote`).
+
+**Amended 2026-12-03, per your explicit decision:** refunds are cut from
+this phase too, the same way they were cut from Checkout & Payments —
+not deferred, just not built. The original spec (written 2026-12-01,
+before that cut) assumed an `applyRefund()` domain function from the
+Payments phase and built a `super`-only Orders-tab refund action plus
+automatic credit-note generation on top of it. Neither ever gets built
+here. See the Orders, Invoices, and Payments tab sections below for what
+actually ships instead.
 
 ## Access model (applies to every route below)
 
@@ -26,7 +35,6 @@ assumed from the front-end tab list.
 | Sales (+ page views) | `admin` |
 | Products | `admin` |
 | Orders (view, fulfillment, tracking) | `admin` |
-| Orders — **refund** | `super` |
 | Invoices | `admin` |
 | Payments | `admin` |
 | Quotes | `admin` |
@@ -105,9 +113,10 @@ distinguish them in the log either) and `products.deleted`.
 ## Orders tab
 
 **List**: filterable by free-text search (number/id/name/email/phone),
-payment status, fulfillment status, refund state (any/partial/full), and
-date range; paginated (limit/offset, same defaults as legacy: 100 per page,
-max 500).
+payment status, fulfillment status, and date range; paginated (limit/
+offset, same defaults as legacy: 100 per page, max 500). No refund-state
+filter — nothing in this migration ever sets an order into a refund
+status, so that dimension would always match zero rows.
 
 **Detail**: the full internal order record (admin sees everything a
 customer doesn't — provider ids, idempotency key, full event log), plus
@@ -127,12 +136,10 @@ description) to an existing shipment — requires a shipment to already
 exist (i.e., a tracking number saved first). Carrier is free text (no
 enumerated carrier list in legacy, none added here).
 
-**Refund** (`super` only): amount validated against the remaining
-refundable balance, reason restricted to Stripe's three enum values
-(duplicate/fraudulent/requested_by_customer), calls the `applyRefund()`
-domain function the Checkout & Payments phase builds — this route is just
-the authorization + request-shaping layer around that logic. Generates a
-credit note automatically on success.
+**~~Refund~~ — cut (2026-12-03 decision)**: the original spec had a
+`super`-only refund action here calling an `applyRefund()` domain
+function from the Payments phase. That function doesn't exist — refunds
+were cut from this migration entirely. No refund action is built.
 
 **CSV export**: respects whatever filters are currently applied. **Fixed**:
 legacy's "Invoice" column always reads a field (`invoiceNumber`) that's
@@ -143,18 +150,19 @@ exports its actual number.
 **Legacy status-patch route**: the old single-field `status`/`paid` patch
 endpoint (kept in legacy only for very old API clients, and dead from the
 current UI's own perspective — no button calls it) is **not ported**. The
-proper fulfillment-update and refund routes already cover every real
-transition this phase needs; porting a bypass route whose own origin
-codebase doesn't use it would just reintroduce a way to skip the state
-machine's guards for no benefit.
+proper fulfillment-update route already covers every real transition this
+phase needs; porting a bypass route whose own origin codebase doesn't use
+it would just reintroduce a way to skip the state machine's guards for no
+benefit.
 
 **Audit**: `order.fulfillment_changed`, `order.tracking_added`,
-`order.refunded`, `orders.exported` — all logged, matching legacy.
+`orders.exported` — all logged, matching legacy.
 
 ## Invoices tab
 
-**List**: all invoices and credit notes (type-labelled), searchable by
-number/order number/customer name/email.
+**List**: all invoices, type-labelled (`invoice` vs `credit_note`),
+searchable by number/order number/customer name/email. In practice every
+row will show type `invoice` — see Credit notes below.
 
 **Manual invoice creation** (against a registered customer only — no
 guest/unregistered invoicing, matching legacy): customer picker (the
@@ -170,9 +178,11 @@ submitted lines using the same tax-rate table the Checkout phase uses.
 ownership restriction on the admin side, unlike the customer-facing
 route) — `private, no-store`, streamed from the private invoice directory.
 
-**Credit notes**: automatically created by the Orders tab's refund action
-(no manual "create credit note" form — there never was one in legacy, and
-none is added here), shown in this same list.
+**~~Credit notes~~ — cut (2026-12-03 decision)**: the original spec had
+these auto-created by the Orders tab's refund action, which doesn't
+exist (see Orders tab above). No credit note is ever created by this
+migration. The `InvoiceType.credit_note` enum value stays in the schema
+unused, same as the other refund-related fields.
 
 **Audit**: `invoice.created`, `invoice.downloaded`.
 
@@ -181,7 +191,10 @@ none is added here), shown in this same list.
 A derived view over orders (not a separate payment-ledger UI) — every
 order that has a payment intent or sits in an unpaid/failed/processing
 state. Columns: order, customer, status (+ last error if any), amount,
-refund summary, payment-intent id, a receipt-download button once paid.
+refund summary (always "No refunds" — nothing in this migration ever
+sets `refundedCents` or creates a `Refund` row, but the column stays for
+schema/UI consistency rather than special-casing it away), payment-intent
+id, a receipt-download button once paid.
 
 **Receipt download**: generated fresh on every request (not pre-stored
 like invoices), built from the real order + payment record, explicitly
@@ -215,5 +228,6 @@ Settings spec (7b).
 
 Vitest coverage for: the products-tab merge-not-replace fix (a regression
 test is exactly how to prove the data-loss bug can't recur), the quotes
-status-update route, the fixed orders-CSV invoice lookup, and the refund
-amount-validation logic.
+status-update route, the fixed orders-CSV invoice lookup, and the
+fulfillment-update transition guards (tracking-required-before-shipped,
+illegal transitions rejected).
