@@ -53,9 +53,9 @@ describe("auth DAL session validation", () => {
     expect(result?.id).toBe(staffId);
   });
 
-  it("validates a master-password session with no sub, no live check", async () => {
-    const result = await isStaffSessionValid({ role: "super" });
-    expect(result).toEqual({ id: null, name: "Super admin", role: "super" });
+  it("rejects a staff session for a deleted staff account", async () => {
+    const result = await isStaffSessionValid({ sub: "nonexistent-staff-id", tv: 0, role: "admin" });
+    expect(result).toBeNull();
   });
 
   it("rejects a staff session with a stale tv", async () => {

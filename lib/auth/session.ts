@@ -16,8 +16,8 @@ const secretKey = new TextEncoder().encode(SECRET);
 
 export type CustomerSessionPayload = { sub: string; tv: number };
 export type StaffSessionPayload = {
-  sub?: string;
-  tv?: number;
+  sub: string;
+  tv: number;
   role: "admin" | "super";
 };
 
@@ -62,11 +62,8 @@ export async function verifyStaffSession(
   try {
     const { payload } = await jwtVerify(token, secretKey);
     if (payload.role !== "admin" && payload.role !== "super") return null;
-    return {
-      sub: typeof payload.sub === "string" ? payload.sub : undefined,
-      tv: typeof payload.tv === "number" ? payload.tv : undefined,
-      role: payload.role,
-    };
+    if (typeof payload.sub !== "string" || typeof payload.tv !== "number") return null;
+    return { sub: payload.sub, tv: payload.tv, role: payload.role };
   } catch {
     return null;
   }

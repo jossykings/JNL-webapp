@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth/password";
 import { signStaffSession, setStaffSessionCookie } from "@/lib/auth/session";
@@ -41,20 +40,14 @@ export async function POST(request: NextRequest) {
   }
   const { email, password } = parsed.data;
 
-  if (email) {
-    const staff = await prisma.staff.findUnique({ where: { email } });
-    if (!staff || !verifyPassword(password, staff.passwordHash)) {
-      recordAttempt(ip);
-      return NextResponse.json({ error: "Wrong email or password" }, { status: 401 });
-    }
-    clearAttempts(ip);
-    const token = await signStaffSession({ sub: staff.id, tv: staff.tokenVersion, role: staff.role });
-    await setStaffSessionCookie(token);
-    return NextResponse.json({ role: staff.role, name: staff.name });
+  const staff = await prisma.staff.findUnique({ where: { email } });
+  if (!staff || !verifyPassword(password, staff.passwordHash)) {
+    recordAttempt(ip);
+    return NextResponse.json({ error: "Wrong email or password" }, { status: 401 });
   }
-  
+
   clearAttempts(ip);
-  const token = await signStaffSession({ role: "super" });
+  const token = await signStaffSession({ sub: staff.id, tv: staff.tokenVersion, role: staff.role });
   await setStaffSessionCookie(token);
-  return NextResponse.json({ role: "super", name: "Super admin" });
+  return NextResponse.json({ role: staff.role, name: staff.name });
 }

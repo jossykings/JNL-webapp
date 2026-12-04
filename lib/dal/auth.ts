@@ -16,7 +16,7 @@ export type CurrentUser = {
 };
 
 export type CurrentStaff = {
-  id: string | null;
+  id: string;
   name: string;
   role: "admin" | "super";
 };
@@ -39,9 +39,6 @@ export async function isCustomerSessionValid(
 export async function isStaffSessionValid(
   payload: StaffSessionPayload
 ): Promise<CurrentStaff | null> {
-  if (!payload.sub) {
-    return { id: null, name: "Super admin", role: "super" };
-  }
   const staff = await prisma.staff.findUnique({ where: { id: payload.sub } });
   if (!staff) return null;
   if (staff.tokenVersion !== payload.tv) return null;

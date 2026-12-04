@@ -36,7 +36,7 @@ export const resetConfirmSchema = z.object({
 });
 
 export const adminLoginSchema = z.object({
-  email: z.string().trim().toLowerCase().max(150).optional().default(""),
+  email: email(),
   password: z.string().min(1),
 });
 

@@ -25,12 +25,6 @@ describe("staff session", () => {
     expect(payload).toEqual({ sub: "staff_1", tv: 2, role: "admin" });
   });
 
-  it("round-trips a master-password super session with no sub", async () => {
-    const token = await signStaffSession({ role: "super" });
-    const payload = await verifyStaffSession(token);
-    expect(payload).toEqual({ sub: undefined, tv: undefined, role: "super" });
-  });
-
   it("rejects a garbage token", async () => {
     expect(await verifyStaffSession("not-a-real-token")).toBeNull();
   });
