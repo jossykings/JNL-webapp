@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   // `cacheComponents` to be enabled, so it must stay false here too.
   cacheComponents: false,
   partialPrefetching: false,
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
+  },
   turbopack: {
     rules: {
       "*.css": {

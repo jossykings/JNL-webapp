@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import type { z } from "zod";
 import { adminLoginSchema } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
+import { showError } from "@/lib/toast";
 
 type FormValues = z.infer<typeof adminLoginSchema>;
 
 export function AdminLoginForm() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -22,15 +21,14 @@ export function AdminLoginForm() {
   });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok) {
-      setError(data.error ?? "Something went wrong");
+      showError(data?.error ?? "Something went wrong");
       return;
     }
     router.push("/admin");
@@ -65,11 +63,6 @@ export function AdminLoginForm() {
           className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Signing in..." : "Sign in"}
       </Button>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ProductForm, type AdminProduct } from "@/components/admin/product-form";
+import { showError, showSuccess } from "@/lib/toast";
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -23,7 +24,12 @@ export default function AdminProductsPage() {
   }, []);
 
   async function handleDelete(id: string) {
-    await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      showError("Could not delete this product");
+      return;
+    }
+    showSuccess("Product deleted");
     load();
   }
 

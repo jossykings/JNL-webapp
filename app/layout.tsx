@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Header } from "@/components/layout/header";
+import { getCurrentUser } from "@/lib/dal/auth";
+import { AuthProvider } from "@/contexts/auth-context";
 import { Footer } from "@/components/layout/footer";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { ToastViewport } from "@/components/layout/toast-viewport";
 
 const THEME_INIT_SCRIPT = `
 try {
@@ -16,17 +18,21 @@ export const metadata: Metadata = {
   description: "Project engineering, distribution and procurement.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser();
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <PageViewTracker />
-        <Header />
-        <main>{children}</main>
-        <Footer />
+        <AuthProvider initialUser={user}>
+          <PageViewTracker />
+          <main className="min-h-screen">{children}</main>
+          <Footer />
+          <ToastViewport />
+        </AuthProvider>
       </body>
     </html>
   );

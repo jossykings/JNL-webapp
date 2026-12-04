@@ -77,3 +77,18 @@ body {
   background-color: var(--color-background);
   color: var(--color-foreground);
 }
+
+.Toastify__toast {
+  font-family: inherit;
+  border-radius: 0.5rem;
+}
+
+.Toastify__toast--success {
+  background: var(--jnl-navy);
+  color: #ffffff;
+}
+
+.Toastify__toast--error {
+  background: var(--jnl-accent);
+  color: #ffffff;
+}

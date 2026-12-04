@@ -25,5 +25,5 @@ export const productUpsertSchema = z.object({
   stock: z.coerce.number().int().min(0).optional(),
   weightKg: z.coerce.number().min(0).optional(),
   active: z.boolean().optional(),
-  image: z.string().max(2_000_000).optional(),
+  image: z.string().max(500).optional(),
 });

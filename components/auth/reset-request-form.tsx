@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import type { z } from "zod";
 import { resetRequestSchema } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 type FormValues = z.infer<typeof resetRequestSchema>;
 
 export function ResetRequestForm() {
-  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<"idle" | "sent">("idle");
   const {
     register,
     handleSubmit,
@@ -19,18 +20,17 @@ export function ResetRequestForm() {
   } = useForm<FormValues>({ resolver: zodResolver(resetRequestSchema) });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
     const res = await fetch("/api/auth/reset-request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok) {
-      setStatus("error");
-      setError(data.error ?? "Something went wrong");
+      showError(data?.error ?? "Something went wrong");
       return;
     }
+    showSuccess("Reset link sent — check your inbox");
     setStatus("sent");
   }
 
@@ -57,14 +57,15 @@ export function ResetRequestForm() {
         />
         {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Sending..." : "Send reset link"}
       </Button>
+      <p className="text-sm">
+        Remembered it?{" "}
+        <Link href="/login" className="font-medium text-jnl-accent">
+          Sign in
+        </Link>
+      </p>
     </form>
   );
 }

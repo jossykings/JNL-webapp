@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 type Customer = { id: string; name: string; email: string };
 type LineItem = { description: string; qty: number; unitCents: number };
@@ -16,7 +17,6 @@ export function InvoiceForm({ onCreated, onCancel }: { onCreated: () => void; on
   const [shippingCents, setShippingCents] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState<"unpaid" | "paid">("unpaid");
   const [notes, setNotes] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -32,7 +32,6 @@ export function InvoiceForm({ onCreated, onCancel }: { onCreated: () => void; on
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSaving(true);
-    setError(null);
     const res = await fetch("/api/admin/invoices", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -41,9 +40,10 @@ export function InvoiceForm({ onCreated, onCancel }: { onCreated: () => void; on
     const data = await res.json().catch(() => null);
     setIsSaving(false);
     if (!res.ok) {
-      setError(data?.error ?? "Could not create the invoice");
+      showError(data?.error ?? "Could not create the invoice");
       return;
     }
+    showSuccess("Invoice created");
     router.refresh();
     onCreated();
   }
@@ -149,12 +149,6 @@ export function InvoiceForm({ onCreated, onCancel }: { onCreated: () => void; on
           className="mt-1 w-full rounded-md border border-jnl-line px-3 py-2"
         />
       </label>
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
 
       <div className="flex gap-3">
         <Button type="submit" disabled={isSaving}>

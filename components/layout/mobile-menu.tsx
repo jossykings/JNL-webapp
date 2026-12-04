@@ -25,7 +25,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
       {open && (
         <ul
           id="mobile-menu"
-          className="absolute right-0 top-full z-10 flex w-48 flex-col gap-2 rounded-md border border-[var(--color-jnl-line)] bg-[var(--color-jnl-navy)] p-4 text-white"
+          className="absolute right-0 top-full z-10 flex w-48 flex-col gap-2 rounded-md border border-jnl-line bg-jnl-navy p-4 text-white"
         >
           {links.map((link) => (
             <li key={link.href}>

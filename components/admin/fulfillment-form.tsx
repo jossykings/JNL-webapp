@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 const STATUSES = ["unfulfilled", "processing", "shipped", "out_for_delivery", "delivered", "cancelled"];
 
@@ -19,13 +20,11 @@ export function FulfillmentForm({
   const [trackingNumber, setTrackingNumber] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSaving(true);
-    setError(null);
     const res = await fetch(`/api/admin/orders/${orderId}/fulfillment`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -34,9 +33,10 @@ export function FulfillmentForm({
     const data = await res.json().catch(() => null);
     setIsSaving(false);
     if (!res.ok) {
-      setError(data?.error ?? "Could not update fulfillment");
+      showError(data?.error ?? "Could not update fulfillment");
       return;
     }
+    showSuccess("Fulfillment updated");
     router.refresh();
   }
 
@@ -80,11 +80,6 @@ export function FulfillmentForm({
         onChange={(e) => setNote(e.target.value)}
         className="w-full rounded-md border border-jnl-line px-3 py-2 text-sm"
       />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSaving} size="sm">
         {isSaving ? "Saving..." : "Update"}
       </Button>

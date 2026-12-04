@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { SandboxPaymentPanel } from "@/components/checkout/sandbox-payment-panel";
 import { StripePaymentPanel } from "@/components/checkout/stripe-payment-panel";
+import { showError } from "@/lib/toast";
 
 type RetryState = {
   mode: "sandbox" | "stripe";
@@ -23,7 +24,9 @@ export function OrderPaymentRetry({ orderId }: { orderId: string }) {
     const res = await fetch(`/api/checkout/${orderId}/retry`, { method: "POST" });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      setError(data?.error ?? "Payment is unavailable right now");
+      const message = data?.error ?? "Payment is unavailable right now";
+      showError(message);
+      setError(message);
       return;
     }
     setRetry({

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 export function MarkNotificationsReadButton() {
   const router = useRouter();
@@ -10,8 +11,13 @@ export function MarkNotificationsReadButton() {
 
   async function handleClick() {
     setIsSaving(true);
-    await fetch("/api/me/notifications/read", { method: "POST" });
+    const res = await fetch("/api/me/notifications/read", { method: "POST" });
     setIsSaving(false);
+    if (!res.ok) {
+      showError("Could not mark notifications as read");
+      return;
+    }
+    showSuccess("Marked as read");
     router.refresh();
   }
 

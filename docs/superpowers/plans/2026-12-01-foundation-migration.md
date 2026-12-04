@@ -1130,7 +1130,7 @@ export function MobileMenu({ links }: { links: NavLink[] }) {
       {open && (
         <ul
           id="mobile-menu"
-          className="absolute right-0 top-full z-10 flex w-48 flex-col gap-2 rounded-md border border-[var(--color-jnl-line)] bg-[var(--color-jnl-navy)] p-4 text-white"
+          className="absolute right-0 top-full z-10 flex w-48 flex-col gap-2 rounded-md border border-jnl-line bg-jnl-navy p-4 text-white"
         >
           {links.map((link) => (
             <li key={link.href}>
@@ -1194,7 +1194,7 @@ export async function Header() {
   const settings = await getSettingsForHeader();
 
   return (
-    <header className="border-b border-[var(--color-jnl-line)] bg-[var(--color-jnl-navy)] text-white">
+    <header className="border-b border-jnl-line bg-jnl-navy text-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link href="/" className="font-semibold">
           {settings.name}
@@ -1225,7 +1225,7 @@ export async function Footer() {
   const settings = await getSettingsForHeader();
 
   return (
-    <footer className="border-t border-[var(--color-jnl-line)] bg-[var(--color-jnl-navy)] text-white">
+    <footer className="border-t border-jnl-line bg-jnl-navy text-white">
       <div className="mx-auto max-w-6xl px-4 py-8 text-sm">
         <p className="font-semibold">{settings.name}</p>
         <p className="mt-2 text-[var(--color-jnl-muted)]">

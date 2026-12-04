@@ -1589,7 +1589,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
           id="email"
           type="email"
           {...register("email")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
@@ -1601,7 +1601,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
           id="password"
           type="password"
           {...register("password")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
       </div>
@@ -1713,7 +1713,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
         <input
           id="name"
           {...register("name")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
       </div>
@@ -1725,7 +1725,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
           id="email"
           type="email"
           {...register("email")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
@@ -1737,7 +1737,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
           id="password"
           type="password"
           {...register("password")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
       </div>
@@ -1857,7 +1857,7 @@ export function ResetRequestForm() {
           id="email"
           type="email"
           {...register("email")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
@@ -1968,7 +1968,7 @@ export function ResetConfirmForm({ token }: { token: string }) {
           id="newPassword"
           type="password"
           {...register("newPassword")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
         {errors.newPassword && (
           <p className="text-sm text-destructive">{errors.newPassword.message}</p>
@@ -2086,7 +2086,7 @@ export function AdminLoginForm() {
           id="email"
           type="email"
           {...register("email")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
       </div>
       <div>
@@ -2097,7 +2097,7 @@ export function AdminLoginForm() {
           id="password"
           type="password"
           {...register("password")}
-          className="w-full rounded-md border border-[var(--color-jnl-line)] px-3 py-2"
+          className="w-full rounded-md border border-jnl-line px-3 py-2"
         />
       </div>
       {error && (

@@ -3,19 +3,18 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 export function TrackingForm({ orderId }: { orderId: string }) {
   const router = useRouter();
   const [status, setStatus] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSaving(true);
-    setError(null);
     const res = await fetch(`/api/admin/orders/${orderId}/tracking`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -24,9 +23,10 @@ export function TrackingForm({ orderId }: { orderId: string }) {
     const data = await res.json().catch(() => null);
     setIsSaving(false);
     if (!res.ok) {
-      setError(data?.error ?? "Could not add this tracking event");
+      showError(data?.error ?? "Could not add this tracking event");
       return;
     }
+    showSuccess("Tracking event added");
     setDescription("");
     setLocation("");
     router.refresh();
@@ -53,11 +53,6 @@ export function TrackingForm({ orderId }: { orderId: string }) {
         onChange={(e) => setLocation(e.target.value)}
         className="w-full rounded-md border border-jnl-line px-3 py-2 text-sm"
       />
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSaving} size="sm">
         {isSaving ? "Adding..." : "Add event"}
       </Button>

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 export function ProfileForm({
   defaultName,
@@ -15,14 +16,10 @@ export function ProfileForm({
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState(defaultPhone);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSaving(true);
-    setError(null);
-    setSaved(false);
     const res = await fetch("/api/me/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -31,10 +28,10 @@ export function ProfileForm({
     const data = await res.json().catch(() => null);
     setIsSaving(false);
     if (!res.ok) {
-      setError(data?.error ?? "Could not save your profile");
+      showError(data?.error ?? "Could not save your profile");
       return;
     }
-    setSaved(true);
+    showSuccess("Profile updated");
     router.refresh();
   }
 
@@ -57,12 +54,6 @@ export function ProfileForm({
           className="mt-1 w-full rounded-md border border-jnl-line px-3 py-2"
         />
       </label>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {saved && <p className="text-sm text-jnl-muted">Saved.</p>}
       <Button type="submit" disabled={isSaving}>
         {isSaving ? "Saving..." : "Save profile"}
       </Button>

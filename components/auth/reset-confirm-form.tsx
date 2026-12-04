@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { z } from "zod";
 import { resetConfirmSchema } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 type FormValues = z.infer<typeof resetConfirmSchema>;
 
 export function ResetConfirmForm({ token }: { token: string }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -23,17 +23,17 @@ export function ResetConfirmForm({ token }: { token: string }) {
   });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
     const res = await fetch("/api/auth/reset-confirm", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok) {
-      setError(data.error ?? "Something went wrong");
+      showError(data?.error ?? "Something went wrong");
       return;
     }
+    showSuccess("Password updated — sign in with your new password");
     router.push("/login");
   }
 
@@ -55,14 +55,14 @@ export function ResetConfirmForm({ token }: { token: string }) {
           <p className="text-sm text-destructive">{errors.newPassword.message}</p>
         )}
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Saving..." : "Save new password"}
       </Button>
+      <p className="text-sm">
+        <Link href="/login" className="font-medium text-jnl-accent">
+          Back to sign in
+        </Link>
+      </p>
     </form>
   );
 }

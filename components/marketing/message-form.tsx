@@ -1,17 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
 import { messageSchema } from "@/lib/validations/contact";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 type FormValues = z.infer<typeof messageSchema>;
 
 export function MessageForm() {
-  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
-  const [error, setError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -22,7 +20,6 @@ export function MessageForm() {
   });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
     const res = await fetch("/api/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -30,11 +27,10 @@ export function MessageForm() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setStatus("error");
-      setError(data.error ?? "Something went wrong");
+      showError(data.error ?? "Something went wrong");
       return;
     }
-    setStatus("sent");
+    showSuccess("Message sent. Thank you!");
     reset();
   }
 
@@ -68,12 +64,6 @@ export function MessageForm() {
         {...register("body")}
         className="w-full rounded-md border border-jnl-line px-3 py-2"
       />
-      {status === "sent" && <p className="text-sm text-jnl-accent">Message sent. Thank you!</p>}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Sending..." : "Send message"}
       </Button>

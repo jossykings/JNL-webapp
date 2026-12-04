@@ -1,20 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { z } from "zod";
 import { loginSchema } from "@/lib/validations/auth";
 import { safeCallbackUrl } from "@/lib/security/safe-redirect";
 import { Button } from "@/components/ui/button";
-import { mergeGuestCartAfterAuth } from "@/lib/cart-merge";
+import { useAuth } from "@/contexts/auth-context";
 
 type FormValues = z.infer<typeof loginSchema>;
 
 export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const { login } = useAuth();
   const {
     register,
     handleSubmit,
@@ -22,21 +22,13 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
   } = useForm<FormValues>({ resolver: zodResolver(loginSchema) });
 
   async function onSubmit(values: FormValues) {
-    setError(null);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(values),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error ?? "Something went wrong");
-      return;
-    }
-    await mergeGuestCartAfterAuth();
+    const result = await login(values);
+    if (!result.ok) return;
     router.push(safeCallbackUrl(callbackUrl));
     router.refresh();
   }
+
+  const registerHref = `/register${callbackUrl ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="mx-auto max-w-sm space-y-4 px-4 py-16">
@@ -65,14 +57,22 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         />
         {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Signing in..." : "Sign in"}
       </Button>
+      <div className="space-y-1 text-sm">
+        <p>
+          Don&apos;t have an account?{" "}
+          <Link href={registerHref} className="font-medium text-jnl-accent">
+            Create one
+          </Link>
+        </p>
+        <p>
+          <Link href="/reset-password" className="font-medium text-jnl-accent">
+            Forgot your password?
+          </Link>
+        </p>
+      </div>
     </form>
   );
 }

@@ -3,18 +3,17 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { showError, showSuccess } from "@/lib/toast";
 
 export function PasswordForm() {
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSaving(true);
-    setError(null);
     const res = await fetch("/api/auth/password", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -23,9 +22,10 @@ export function PasswordForm() {
     const data = await res.json().catch(() => null);
     if (!res.ok) {
       setIsSaving(false);
-      setError(data?.error ?? "Could not update your password");
+      showError(data?.error ?? "Could not update your password");
       return;
     }
+    showSuccess("Password changed — please sign in again");
     // Changing password bumps tokenVersion server-side, which invalidates
     // the current session too -- signing out here keeps the client in sync
     // with that, matching legacy's "please sign in again" flow exactly.
@@ -58,11 +58,6 @@ export function PasswordForm() {
           className="mt-1 w-full rounded-md border border-jnl-line px-3 py-2"
         />
       </label>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
       <Button type="submit" disabled={isSaving}>
         {isSaving ? "Updating..." : "Update password"}
       </Button>

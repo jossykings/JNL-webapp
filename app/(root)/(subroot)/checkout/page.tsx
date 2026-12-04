@@ -8,6 +8,7 @@ import { CheckoutSummary } from "@/components/checkout/checkout-summary";
 import { SandboxPaymentPanel } from "@/components/checkout/sandbox-payment-panel";
 import { StripePaymentPanel } from "@/components/checkout/stripe-payment-panel";
 import { PaymentMethodChoice, type PaymentMethodValue } from "@/components/checkout/payment-method-choice";
+import { showError } from "@/lib/toast";
 
 type QuoteState = {
   subtotalCents: number;
@@ -53,7 +54,6 @@ export default function CheckoutPage() {
   });
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodValue>("card");
   const [quoteState, setQuoteState] = useState<QuoteState>(EMPTY_QUOTE);
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [order, setOrder] = useState<OrderState | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
 
@@ -77,7 +77,6 @@ export default function CheckoutPage() {
   }, [address, refreshQuote]);
 
   async function handlePlaceOrder() {
-    setCheckoutError(null);
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
@@ -93,7 +92,7 @@ export default function CheckoutPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setCheckoutError(data.error ?? "Something went wrong");
+      showError(data.error ?? "Something went wrong");
       return;
     }
 
@@ -120,7 +119,7 @@ export default function CheckoutPage() {
       // re-retrieves the PaymentIntent server-side and only then flips the
       // order to paid. The order page always re-fetches fresh server truth
       // regardless, so navigation happens either way.
-       const res = await fetch(`/api/checkout/${order.id}/sync`, { method: "POST" });
+      const res = await fetch(`/api/checkout/${order.id}/sync`, { method: "POST" });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.order?.paymentStatus === "paid") {
         useCartStore.getState().clear();
@@ -130,14 +129,12 @@ export default function CheckoutPage() {
     }
 
     if (status === "requires_action") {
-      setCheckoutError(
-        "Your bank needs a moment to confirm this payment. Check the order page shortly."
-      );
+      showError("Your bank needs a moment to confirm this payment. Check the order page shortly.");
       return;
     }
 
     if (status === "canceled") {
-      setCheckoutError("This payment was cancelled. Start again when you're ready.");
+      showError("This payment was cancelled. Start again when you're ready.");
       setOrder(null);
       setIdempotencyKey(crypto.randomUUID());
       return;
@@ -145,7 +142,7 @@ export default function CheckoutPage() {
 
     // requires_payment_method -- the card was declined. The order and its
     // PaymentIntent are still alive, so leave the panel up for a retry.
-    setCheckoutError("Your card was declined. Please try again.");
+    showError("Your card was declined. Please try again.");
   }
 
   if (items.length === 0) {
@@ -176,11 +173,6 @@ export default function CheckoutPage() {
         </div>
         <div className="space-y-4">
           <CheckoutSummary {...quoteState} />
-          {checkoutError && (
-            <p role="alert" className="text-sm text-destructive">
-              {checkoutError}
-            </p>
-          )}
           {!order && (
             <button
               type="button"
